@@ -44,7 +44,7 @@ export default async ({ req, res, log, error }) => {
       }
     }
 
-    // 2. Cố gắng tạo bản ghi Database
+    // 2. Tạo bản ghi Database
     if (targetId) {
       try {
         await databases.createDocument(
