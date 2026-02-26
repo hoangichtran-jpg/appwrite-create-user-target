@@ -40,10 +40,10 @@ export default async ({ req, res, log, error }) => {
     // await messaging.createSubscriber('TOPIC_ID_CUA_BAN', target.$id, userId);
     // 6. Tao notifications document
     const DATABASES_ID = process.env.APPWRITE_DATABASE_ID;
-    const NOTIFICATIONS_ID = process.env.APPWRITE_NOTIFICATIONS_ID;
+    const USER_TARGET_EMAIL_ID = process.env.APPWRITE_USER_TARGET_EMAIL_ID;
     await databases.createDocument(
         DATABASES_ID,
-        NOTIFICATIONS_ID,
+        USER_TARGET_EMAIL_ID,
         ID.unique(),
         {
             userId,
