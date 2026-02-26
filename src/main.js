@@ -1,35 +1,46 @@
-import { Client, Users } from 'node-appwrite';
+import { Client, Users, ID } from 'node-appwrite';
 
-// This Appwrite function will be executed every time your function is triggered
 export default async ({ req, res, log, error }) => {
-  // You can use the Appwrite SDK to interact with other services
-  // For this example, we're using the Users service
+  // 1. Lấy dữ liệu user từ event body
+  const user = req.body;
+  const userId = user.$id;
+  const email = user.email;
+
+  // 2. Kiểm tra nếu không có email (ví dụ tạo user bằng SĐT) thì bỏ qua
+  if (!email) {
+    log(`User ${userId} không có email. Bỏ qua.`);
+    return res.empty();
+  }
+
+  // 3. Khởi tạo Admin Client
   const client = new Client()
-    .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT)
+    .setEndpoint(process.env.APPWRITE_FUNCTION_ENDPOINT) // Tự động có sẵn
     .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
-    .setKey(req.headers['x-appwrite-key'] ?? '');
+    .setKey(process.env.APPWRITE_API_KEY);
+
   const users = new Users(client);
 
   try {
-    const response = await users.list();
-    // Log messages and errors to the Appwrite Console
-    // These logs won't be seen by your end users
-    log(`Total users: ${response.total}`);
-  } catch(err) {
-    error("Could not list users: " + err.message);
-  }
+    // 4. Tạo Target cho User
+    // Chúng ta dùng ID.unique() cho targetId hoặc dùng chính userId để dễ quản lý
+    const target = await users.createTarget(
+      userId,
+      ID.unique(),
+      'email', // Provider type
+      email,
+      undefined, // providerId (để trống nếu dùng mặc định)
+      'Default Email Target' // Tên gợi nhớ
+    );
 
-  // The req object contains the request data
-  if (req.path === "/ping") {
-    // Use res object to respond with text(), json(), or binary()
-    // Don't forget to return a response!
-    return res.text("Pong");
-  }
+    log(`Thành công! Đã tạo Target ${target.$id} cho User ${userId}`);
 
-  return res.json({
-    motto: "Build like a team of hundreds_",
-    learn: "https://appwrite.io/docs",
-    connect: "https://appwrite.io/discord",
-    getInspired: "https://builtwith.appwrite.io",
-  });
+    // 5. (Optional) Tự động subscribe vào một Topic chung
+    // const messaging = new Messaging(client);
+    // await messaging.createSubscriber('TOPIC_ID_CUA_BAN', target.$id, userId);
+
+    return res.json({ success: true, targetId: target.$id });
+  } catch (err) {
+    error(`Lỗi khi tạo Target cho ${userId}: ` + err.message);
+    return res.json({ success: false, error: err.message }, 500);
+  }
 };
