@@ -1,4 +1,4 @@
-import { Client, Users, ID } from 'node-appwrite';
+import { Client, Users, ID, Databases } from 'node-appwrite';
 
 export default async ({ req, res, log, error }) => {
   // 1. Lấy dữ liệu user từ event body
@@ -19,6 +19,7 @@ export default async ({ req, res, log, error }) => {
     .setKey(process.env.APPWRITE_API_KEY);
 
   const users = new Users(client);
+  const databases = new Databases(client);
 
   try {
     // 4. Tạo Target cho User
@@ -37,6 +38,18 @@ export default async ({ req, res, log, error }) => {
     // 5. (Optional) Tự động subscribe vào một Topic chung
     // const messaging = new Messaging(client);
     // await messaging.createSubscriber('TOPIC_ID_CUA_BAN', target.$id, userId);
+    // 6. Tao notifications document
+    const DATABASES_ID = process.env.APPWRITE_DATABASE_ID;
+    const NOTIFICATIONS_ID = process.env.APPWRITE_NOTIFICATIONS_ID;
+    await databases.createDocument(
+        DATABASES_ID,
+        NOTIFICATIONS_ID,
+        ID.unique(),
+        {
+            userId,
+            emailTargetId: target.$id,
+        },
+    );
 
     return res.json({ success: true, targetId: target.$id });
   } catch (err) {
