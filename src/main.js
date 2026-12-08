@@ -1,4 +1,4 @@
-import { Client, Users, ID, Databases, Query } from 'node-appwrite';
+import { Client, Users, ID, Databases } from 'node-appwrite';
 
 export default async ({ req, res, log, error }) => {
   const user = req.body;
